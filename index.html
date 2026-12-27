@@ -1,191 +1,787 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dijital Su Ayak İzi ve Yerel Kirlilik Hesaplayıcı</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Iconlar -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1929">
+<title>Su Ayak İzi Hesaplayıcı | Duş ve Çamaşır</title>
+<style>
+  /* İnternete bağlı olmadan da çalışır. */
+  :root {
+    color-scheme: dark;
+    --paper:#f3f8ff; --sub:#aebfd1; --muted:#98aec4; --line:#2a3d50;
+    --mint:#52e3c3; --blue:#69beff; --gold:#ffc364;
+    --input:#0d1b2c; --surface:#122338;
+    font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    font-size:15px; font-variant-numeric:tabular-nums;
+  }
+  * {box-sizing:border-box}
+  [hidden] {display:none!important}
+  body {margin:0; color:var(--paper); min-height:100vh; line-height:1.45;
+    background:radial-gradient(ellipse 65% 80% at 7% 70%,#09383d9e,transparent),
+      radial-gradient(ellipse 65% 78% at 95% 15%,#09434175,transparent),
+      linear-gradient(135deg,#0b1729,#061824 60%,#082825); background-attachment:fixed}
+  h1,h2,h3,p,fieldset,legend,figure {margin:0; padding:0; border:0}
+  h1 {font-size:clamp(24px,2.5vw,31px);line-height:1.2;letter-spacing:-1.2px;font-weight:780}
+  h2 {font-size:21px; line-height:1.3;letter-spacing:-.6px}
+  h3, legend {font-size:15px;letter-spacing:-.2px;font-weight:700}
+  button, input {font:inherit; color:inherit}
+  button,a,summary,input[type=range],.dose label {cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button {border:0;border-radius:11px;background:transparent;padding:0;transition:background .16s,color .16s,border-color .16s}
+  :focus-visible,.dose input:focus-visible+span {outline:3px solid #9bd6ff;outline-offset:3px}
+  button:disabled {cursor:default;opacity:.45}
+  summary {list-style:none} summary::-webkit-details-marker {display:none}
+  .ico {width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none}
+  .row,.between,.btn,.switch,.mark,.field,.dose label>span,.step,.dotlabel,.tag,summary {display:flex;align-items:center}
+  .row, .dotlabel, .btn {gap:8px}
+  .between {justify-content:space-between; gap:12px}
+  .btn {justify-content:center; min-height:42px; padding:0 14px; font-size:13px; font-weight:650;white-space:nowrap}
+  .outline {border:1px solid #365063;background:#12283788}
+  .quiet {color:var(--sub)}
+  .quiet:hover,.outline:hover,.step button:hover:not(:disabled) {background:#244055;color:white}
+  .primary {background:var(--mint);color:#06312d;box-shadow:0 4px 18px #00e8b510; font-weight:750}
+  .primary:hover {background:#86f4dc}
+  .primary:active {transform:translateY(1px)}
+  .wrap {width:min(1060px,94%); margin:auto; padding:clamp(26px,5.5vh,67px) 0 25px}
+  header {margin-bottom:26px}
+  .brand {gap:16px}
+  .mark {width:54px;height:54px;border-radius:17px;justify-content:center;
+    background:linear-gradient(145deg,#61f2d0,#21bba9);box-shadow:0 5px 25px #1bc5aa2b;flex:none}
+  .brand p {font-size:14px;color:var(--sub);margin-top:5px}
+  header nav {gap:10px}
+  header nav .ico {color:#c1d9e2}
+  .small-only {display:none}
+  .count {background:#21474a; color:var(--mint);border-radius:7px;padding:1px 6px;font-size:11px}
+  .dashboard {border-radius:25px;background:#102135;border:1px solid #2a4056;
+    display:grid;grid-template-columns:1fr 1fr;box-shadow:0 22px 60px #0003;overflow:hidden}
+  form,.results {min-width:0;padding:clamp(22px,2.6vw,32px)}
+  form {display:flex;flex-direction:column;gap:20px}
+  .switch {gap:3px;background:#09192b;border-radius:12px;border:1px solid var(--line);padding:4px}
+  .switch button {color:var(--sub);min-height:34px;border-radius:8px;padding:0 13px;font-weight:650}
+  .switch button[aria-pressed=true] {background:#1d494c;color:#82f6da;box-shadow:inset 0 0 0 1px #28665f}
+  .switch button:hover:not([aria-pressed=true]) {background:#1c3249}
+  .switch .ico,.btn .ico {width:17px;height:17px}
+  .inputs {flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:20px}
+  .block {padding-top:19px;border-top:1px solid var(--line);min-width:0}
+  .field {gap:9px;font-weight:700}
+  .field .ico {width:21px;height:21px}
+  .sky {color:var(--blue)} .mint {color:var(--mint)} .gold {color:var(--gold)}
+  .desc,.helper,.note,.fine {font-size:13px;line-height:1.5;color:var(--sub)}
+  .helper {margin:10px 0 0;font-size:12.5px}
+  .person {margin-top:14px}
+  .person+.person {padding-top:12px;border-top:1px dashed #34495d}
+  .person-name {font-size:13px; margin-bottom:8px; color:#cce6fb}
+  .person-name span {font-size:12px;color:var(--sub)}
+  .person-name .btn {min-height:32px;padding:0 7px}
+  .fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+   .fields label span:first-child {font-weight:550;color:var(--sub);font-size:12.5px}
+  .step {border-radius:11px;background:var(--input);border:1px solid #35485d;margin-top:7px;
+    height:44px;justify-content:space-between}
+  .step:focus-within {border-color:var(--blue)}
+  .step input {min-width:0;font-size:16px;font-weight:700;background:transparent;border:0;text-align:center;
+    width:100%;height:35px;outline:none;padding:0;appearance:textfield;-moz-appearance:textfield}
+  .step input::-webkit-inner-spin-button,.step input::-webkit-outer-spin-button {appearance:none;margin:0}
+  .step button {height:100%;min-width:29%;display:grid;place-items:center;color:#b4cbe0;border-radius:10px}
+  .step .ico {width:16px;height:16px;pointer-events:none}
+  .step:has([aria-invalid=true]) {border-color:#ff9588}
+  .error {color:#ffad9e;font-size:13px;margin-top:9px}
+  #addPerson {margin-top:13px;color:var(--mint);width:100%;border:1px dashed #37726e}
+  #addPerson:hover {background:#193b43}
+  #washValue {font-size:14px;color:var(--mint);font-weight:700;white-space:nowrap}
+  .range {margin-top:12px}
+  input[type=range] {display:block;width:100%;height:24px;appearance:none;background:none;margin:0;
+    --fill:linear-gradient(to right,var(--mint) 0 var(--pos,15.38%),#344a61 var(--pos,15.38%) 100%)}
+  input[type=range]::-webkit-slider-runnable-track {height:6px;background:var(--fill);border-radius:9px}
+  input[type=range]::-webkit-slider-thumb {appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6px;
+    border:3px solid var(--mint);background:#113937;box-shadow:0 0 0 4px #42edc526}
+  input[type=range]::-moz-range-track {height:6px;background:var(--fill);border-radius:9px}
+  input[type=range]::-moz-range-thumb {width:13px;height:13px;border-radius:50%;border:3px solid var(--mint);background:#113937}
+  .ticks {font-size:11.5px;color:var(--muted);margin-top:3px;position:relative;display:flex;justify-content:space-between}
+  .ticks span:nth-child(2) {position:absolute;left:46.3%;transform:translateX(-50%)}
+  .dose {margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .dose label {position:relative;display:block}
+  .dose input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .dose label>span {flex-direction:column;justify-content:center;background:var(--input);font-size:13.5px;font-weight:650;
+    padding:10px 3px;color:#d6e1ee;gap:3px;border:1px solid #35485d;border-radius:12px;transition:all .15s}
+  .dose small {color:var(--muted);font-size:12px;font-weight:500}
+  .dose label:hover>span {border-color:#728499}
+  .dose input:checked+span {background:#ffb13e15;border-color:#ffbd55;color:#ffcf84}
+  .dose input:checked+span small {color:#f5c57f}
+  .actions {gap:12px;margin-top:1px}
+  .actions .primary {flex:1; min-height:46px;font-size:14px}
+  .actions .quiet {padding-left:6px;padding-right:16px}
+  .results {background:linear-gradient(145deg,#0b1e32,#091626);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;gap:17px;position:relative}
+  .live {white-space:nowrap;color:var(--mint);font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .live::before,.dotlabel::before {content:'';width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}
+  .live::before {box-shadow:0 0 0 4px #52e3c31a}
+  .water {border-radius:18px;position:relative;isolation:isolate;overflow:hidden;padding:20px;
+    background:linear-gradient(121deg,#133356,#102a47 67%,#13395a);border:1px solid #28527a}
+  .water-top {position:relative}
+  .pool {position:absolute;right:-22px;top:-14px;width:45%;max-width:212px;pointer-events:none;z-index:-1}
+  .kicker {font-size:13px;font-weight:600;color:#b2d6fb}
+  .total {font-size:clamp(37px,3.5vw,46px);line-height:1.2;font-weight:800;letter-spacing:-1.8px;
+    margin:5px 0 10px;color:#f5faff}
+  .total small {font-size:.59em;letter-spacing:0;font-weight:600;color:#add9ff}
+  .water.long .pool {opacity:.18}
+  .water.long .total {font-size:clamp(28px,3vw,36px)}
+  .equiv {font-size:13px;color:#b8d6f6;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .equiv b {color:#fff;font-size:14px}
+  .divider {width:1px;height:14px;background:#4a6887;display:inline-block;margin:0 3px}
+  .equiv .ico {width:16px;height:16px}
+  .distribution {margin-top:19px}
+  .bar {height:8px;background:#54e1c0;border-radius:10px;overflow:hidden}
+  .bar i {display:block;width:var(--share);height:100%;background:#62b9ff;transition:width .23s}
+  .breakdown {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .breakdown>div+div {padding-left:17px;border-left:1px solid #345371}
+  .dotlabel {font-size:12.5px;font-weight:550;line-height:1.45}
+  .dotlabel span {color:#d1e4f7}
+  .breakdown b {overflow-wrap:anywhere;display:block;margin-top:3px;font-size:17px;letter-spacing:-.3px}
+  .detergent {background:linear-gradient(115deg,#2b2928,#262421);border-radius:16px;border:1px solid #5a4834;padding:17px 20px}
+  .detergent .field {font-size:14px;color:#ffdb9a;gap:7px;font-weight:600}
+  #pollutionText {font-size:23px;font-weight:750;letter-spacing:-.6px;color:#ffda95;white-space:nowrap}
+  .detergent .equiv {margin:7px 0 10px;color:#dac8af}
+  .detergent .divider {background:#6a5741}
+  .detergent summary {font-size:12.5px;font-weight:600;color:var(--gold);gap:5px;width:fit-content}
+  .detergent .arrow {width:15px;height:15px}
+  details[open] .arrow {transform:rotate(180deg)}
+  .detergent p {color:#e4d4c1;margin-top:10px;font-size:13px}
+  .advice {padding:17px 20px;border:1px solid #20554f;border-radius:16px;background:#0e302f}
+  .advice h3 {color:#90f8db;font-size:14.5px}
+  .advice p {font-size:13.5px;color:#c5e5e0;margin:7px 0 0;line-height:1.55}
+  .advice strong {color:#90f8db}
+  .mini {color:var(--mint);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:4px;margin-top:9px}
+  .mini:hover {color:white}
+  .mini .ico {height:15px;width:15px}
+  .fine {display:flex;align-items:start;gap:8px;font-size:12px}
+  footer {margin:17px auto 0;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 4px}
+  footer .ico {width:16px;height:16px}
+  footer button {color:#bee2dc;font-weight:600}
+  footer button:hover {text-decoration:underline}
+  dialog {width:min(520px,93vw);max-height:87vh;padding:24px;overflow:auto;color:var(--paper);
+    border-radius:21px;border:1px solid #34506b;background:#11243a;box-shadow:0 30px 100px #0007}
+  dialog::backdrop {background:#020b16bf;backdrop-filter:blur(5px)}
+  .close {padding:8px;min-height:36px;background:#1d354d}
+  dialog p {margin-top:11px;color:var(--sub);font-size:14px;line-height:1.6}
+  dialog h3 {margin-top:20px;color:var(--mint)}
+  dialog .entry {border:1px solid #34485d;border-radius:13px;padding:13px 15px;margin-top:15px;background:#0d1c30}
+  .entry .btn {min-height:36px;padding:0 10px}
+  .entry time {color:var(--muted);font-size:12px}
+  .entry p {font-size:13px;margin:5px 0}
+  .entry .delta {color:var(--mint);margin-bottom:12px}
+  .empty {padding:30px 8px;text-align:center}
+  .empty .ico {color:var(--mint);height:33px;width:33px}
+  .empty h3 {margin-top:8px;color:var(--paper)}
+  .empty p {margin:6px 0}
+  #toast {position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid #29776a;
+    background:#103d3a;color:#defcf3;border-radius:13px;box-shadow:0 8px 44px #0006;max-width:90%;width:max-content;
+    font-size:14px;padding:12px 18px;z-index:20}
+  #toast:empty {display:none}
+  .invalid #analysis {display:none}
+  #analysis {display:flex;flex-direction:column;gap:16px}
+  .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (min-width:856px) {
+    #analysis {display:flex;flex-direction:column}
+    .dashboard {overflow:clip}
+    .results {position:sticky;top:0;align-self:start}
+    .dashboard {background:linear-gradient(90deg,#102135 50%,#091626 50%)}
+    .dashboard:not(:has(#familyMode[aria-pressed=true])) .results {align-self:stretch}
+    .dashboard:not(:has(#familyMode[aria-pressed=true])) #analysis {flex:1;justify-content:space-between}
+  }
+  @media (max-width:1000px) {
+    form,.results {padding:22px}
+    .fields {gap:8px}
+    .switch button {padding:0 10px}
+    .water,.advice,.detergent {padding:16px}
+    .pool {width:42%;right:-15px;top:1px}
+    .brand {gap:11px}.brand p {font-size:13px}
+    header .btn {padding:0 11px}
+    .actions .quiet {padding-right:5px}
+  }
+  @media (max-width:855px) {
+    .wrap {width:min(600px,94%);padding-top:24px}
+    .dashboard {grid-template-columns:1fr;border-radius:20px}
+    .results {border-left:0;border-top:1px solid var(--line)}
+    .brand p {display:none}
+    .mark {width:43px;height:43px;border-radius:14px}.mark svg{width:31px}
+    h1 {font-size:23px}
+    .nav-label {display:none}
+    header .btn {width:40px;padding:0;min-height:40px;position:relative}
+    .count {position:absolute;right:-5px;top:-6px}
+    header {margin-bottom:19px}
+    .small-only {display:flex}
+    .actions .primary {font-size:13.5px}
+    .actions .quiet {flex:none}
+    .actions .jump {padding:0 12px;min-height:46px}
+    #results {scroll-margin-top:12px}
+    .pool {top:-12px;width:41%;right:-14px;max-width:186px}
+    footer {align-items:start;flex-wrap:wrap}
+  }
+  @media (max-width:540px) {
+    .wrap {width:calc(100% - 24px);padding:18px 0}
+    .brand {gap:9px}
+    .mark {width:38px;height:38px;border-radius:12px}.mark svg {width:28px}
+    h1 {font-size:clamp(18px,4.6vw,22px);letter-spacing:-.6px}
+    header nav {gap:6px!important}
+    header .btn {width:35px;min-height:37px}
+    header {gap:5px!important}
+    h2 {font-size:18px}
+    .between {gap:7px}
+    form,.results {padding:17px;gap:15px}
+    .inputs {gap:17px}
+    .block {padding-top:16px}
+    .switch button {gap:5px;padding:0 9px;font-size:12px}
+    .switch button .ico {width:15px;height:15px}
+    .step {height:42px}
+    .fields label span:first-child {font-size:11.5px;letter-spacing:-.25px}
+    .dose {gap:6px}
+    .dose label>span {font-size:12px}
+    .dose small,.ticks {font-size:11px}
+    .actions {gap:7px}
+    .actions .primary {padding:0 8px}
+    .actions .quiet {width:40px;padding:0}
+    .reset-label {display:none}
+    .water,.advice,.detergent {padding:15px}
+    .equiv {font-size:12px;gap:6px}
+    .equiv b {font-size:13px}
+    .total {font-size:34px}
+    .pool {width:40%;top:0;right:-14px}
+    .kicker {font-size:12px}
+    .dotlabel {font-size:12px;gap:5px}
+    .breakdown b {font-size:15px}
+    .detergent .field {font-size:13px}
+    #pollutionText {font-size:21px}
+    dialog {padding:18px}
+  }
+  @media(max-width:395px) {
+    h1 {max-width:170px;line-height:1.14}
+    .switch .ico {display:none}
+    .heading h2 {font-size:16px}
+    form,.results {padding:14px}
+    .fields {gap:5px}
+    .fields label span:first-child {font-size:11px}
+    .water,.advice,.detergent {padding:13px}
+    .total {font-size:30px}
+    .equiv .divider {display:none}
+    .equiv {column-gap:12px}
+    .detergent .field {font-size:12px}
+    .equiv .ico {display:none}
+    .actions .primary {font-size:13px}
+    .actions .jump {font-size:12px;padding:0 8px}
+  }
+  @media(max-width:349px) {
+    .heading {align-items:flex-start;flex-direction:column}
+    .switch {width:100%}.switch button {flex:1}
+    .fields label span:first-child {font-size:10.5px}
+    .step button {min-width:27%}
+    .step input {font-size:16px}
+    .actions .primary .ico,.actions .jump .ico {display:none}
+    .actions .quiet {width:34px}
+    .pool {width:34%;top:10px}
+    .breakdown>div+div {padding-left:8px}
+    .detergent .field .ico {display:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
-<body class="bg-gradient-to-br from-slate-900 via-teal-950 to-emerald-950 min-h-screen text-slate-100 flex items-center justify-center p-4 md:p-8">
-
-    <div class="max-w-4xl w-full bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-800 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        
-        <!-- Sol Panel: Form ve Girdiler -->
-        <div class="md:col-span-7 p-6 sm:p-8 space-y-6">
-            <div>
-                <div class="inline-flex items-center space-x-2 bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-semibold mb-3 border border-emerald-500/20">
-                    <i class="fa-solid fa-droplet"></i>
-                    <span>Dijital Farkındalık Aracı</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Su Ayak İzi & Kirlilik Hesaplayıcı</h1>
-                <p class="text-slate-400 text-xs sm:text-sm mt-1">Evsel alışkanlıklarınızın yıllık su tüketimine ve yerel su kirliliğine etkisini hesaplayın.</p>
-            </div>
-
-            <form id="calcForm" class="space-y-4">
-                <!-- Çamaşır Yıkama Sıklığı -->
-                <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/50 hover:border-teal-500/40 transition-colors">
-                    <label class="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
-                        <span><i class="fa-solid fa-shirt text-teal-400 mr-2"></i>Kıyafetlerinizi kaç günde bir yıkıyorsunuz?</span>
-                        <span id="washValue" class="text-teal-400 font-bold">3 günde 1</span>
-                    </label>
-                    <input type="range" id="washDays" min="1" max="14" value="3" class="w-full accent-teal-400 cursor-pointer">
-                    <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-semibold">
-                        <span>Her gün</span>
-                        <span>Haftada 1</span>
-                        <span>2 haftada 1</span>
-                    </div>
-                </div>
-
-                <!-- Deterjan Miktarı -->
-                <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/50 hover:border-teal-500/40 transition-colors">
-                    <label class="block text-xs font-medium text-slate-300 mb-2">
-                        <i class="fa-solid fa-bottle-droplet text-amber-400 mr-2"></i>Yıkama başına ne kadar deterjan kullanıyorsunuz?
-                    </label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="detergent" value="0.5" class="peer hidden">
-                            <div class="p-2.5 rounded-xl border border-slate-700 text-center peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-300 text-xs text-slate-400 font-medium transition-all">
-                                Yarım Kapak<br><span class="text-[10px] opacity-75">(~35 ml)</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" name="detergent" value="1" checked class="peer hidden">
-                            <div class="p-2.5 rounded-xl border border-slate-700 text-center peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-300 text-xs text-slate-400 font-medium transition-all">
-                                1 Kapak<br><span class="text-[10px] opacity-75">(~70 ml)</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" name="detergent" value="2" class="peer hidden">
-                            <div class="p-2.5 rounded-xl border border-slate-700 text-center peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-300 text-xs text-slate-400 font-medium transition-all">
-                                2 Kapak<br><span class="text-[10px] opacity-75">(~140 ml)</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Duş Süresi & Sıklığı -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/50 hover:border-teal-500/40 transition-colors">
-                        <label class="block text-xs font-medium text-slate-300 mb-1">
-                            <i class="fa-solid fa-shower text-blue-400 mr-2"></i>Duş Süresi (Dakika)
-                        </label>
-                        <input type="number" id="showerMinutes" value="10" min="1" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-slate-200 text-sm focus:outline-none focus:border-teal-400">
-                    </div>
-                    <div class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/50 hover:border-teal-500/40 transition-colors">
-                        <label class="block text-xs font-medium text-slate-300 mb-1">
-                            <i class="fa-solid fa-user-clock text-indigo-400 mr-2"></i>Günlük Duş Sayısı
-                        </label>
-                        <input type="number" id="showerCount" value="1" min="0" max="5" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-slate-200 text-sm focus:outline-none focus:border-teal-400">
-                    </div>
-                </div>
-            </form>
-        </div>
-
-        <!-- Sağ Panel: Canlı Sonuçlar & Somut Benzetmeler -->
-        <div class="md:col-span-5 bg-slate-950/60 p-6 sm:p-8 flex flex-col justify-between border-t md:border-t-0 md:border-l border-slate-800">
-            <div>
-                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center">
-                    <i class="fa-solid fa-chart-pie text-emerald-400 mr-2"></i>Yıllık Etki Analizi
-                </h2>
-
-                <!-- Tüketim Kartı -->
-                <div class="bg-blue-950/30 border border-blue-500/20 rounded-2xl p-4 mb-4">
-                    <span class="text-[11px] font-semibold text-blue-400 uppercase tracking-wider block">Yıllık Doğrudan Su Tüketimi</span>
-                    <div id="waterText" class="text-2xl font-black text-blue-200 my-1">0 Litre</div>
-                    
-                    <div class="mt-3 space-y-2 pt-2 border-t border-blue-500/10 text-xs text-blue-300/90">
-                        <div class="flex items-center space-x-2">
-                            <span class="bg-blue-500/20 p-1.5 rounded-lg text-blue-400"><i class="fa-solid fa-water"></i></span>
-                            <span><strong id="poolCount" class="text-white">0</strong> Adet Müstakil Yüzme Havuzu</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <span class="bg-blue-500/20 p-1.5 rounded-lg text-blue-400"><i class="fa-solid fa-box-open"></i></span>
-                            <span><strong id="carboyCount" class="text-white">0</strong> Adet Su Damacanası</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Kirlilik Kartı -->
-                <div class="bg-amber-950/30 border border-amber-500/20 rounded-2xl p-4">
-                    <span class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider block">Yıllık Kimyasal Atık Salınımı</span>
-                    <div id="pollutionText" class="text-2xl font-black text-amber-200 my-1">0 Litre</div>
-
-                    <div class="mt-3 space-y-2 pt-2 border-t border-amber-500/10 text-xs text-amber-300/90">
-                        <div class="flex items-center space-x-2">
-                            <span class="bg-amber-500/20 p-1.5 rounded-lg text-amber-400"><i class="fa-solid fa-bottle-water"></i></span>
-                            <span><strong id="petCount" class="text-white">0</strong> Pet Şişe (500ml) Dolusu Deterjan</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <span class="bg-amber-500/20 p-1.5 rounded-lg text-amber-400"><i class="fa-solid fa-mug-hot"></i></span>
-                            <span><strong id="teaCount" class="text-white">0</strong> Çay Bardağı Saf Kimyasal</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bilgi Notu -->
-            <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500 flex items-start space-x-2">
-                <i class="fa-solid fa-circle-info text-teal-500 mt-0.5"></i>
-                <span>Hesaplamalar; 1 yıkama çamaşır = 50L su, duş = 10L/dk su ve 1 kapak deterjan = 70ml kimyasal katsayıları baz alınarak yapılmıştır.</span>
-            </div>
-        </div>
-
+<body>
+<!-- Simgeler ve havuz çizimi dosyanın içindedir. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+  <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></symbol>
+  <symbol id="icon-family" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 21v-2a7 5.5 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 7m2 2c2 .8 4 2.4 4 5v2"/></symbol>
+  <symbol id="icon-history" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3.5 2"/></symbol>
+  <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+  <symbol id="icon-shower" viewBox="0 0 24 24"><path d="M3 21V7a4 4 0 0 1 8 0v1M6 12a5 4 0 0 1 10 0zm1 3v1m4-1v1m4-1v1m-8 3v1m4-1v1m4-1v1"/></symbol>
+  <symbol id="icon-washer" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M7 6h.5M11 6h.5M8 14c3-3 5 3 8 0"/><circle cx="12" cy="14" r="5"/></symbol>
+  <symbol id="icon-soap" viewBox="0 0 24 24"><path d="M6 7V3h7v4m-7 0h7q6 2 6 7v6q0 2-2 2H6q-2 0-2-2v-9q0-2 2-4ZM5 12h3m-3 4h3"/><path d="M12 12q4 1 4 6h-4z"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="icon-save" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-5.5-.5a9 9 0 1 1 .9 7.5"/></symbol>
+  <symbol id="icon-bulb" viewBox="0 0 24 24"><path d="M9 17c0-3.5-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 4.5-4 8zm.5 3h5M11 22h2M12 17v-6m-2-2 2 2 2-2"/></symbol>
+  <symbol id="icon-link" viewBox="0 0 24 24"><path d="m9 15 6-6M10 7l3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3"/></symbol>
+  <symbol id="icon-next" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+</defs></svg>
+<div class="wrap">
+  <header class="between">
+    <div class="row brand">
+      <div class="mark">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 3C16 10 7 18 7 25a13 13 0 0 0 26 0C33 18 24 10 20 3Z" fill="none" stroke="#073a3e" stroke-width="2.7" stroke-linejoin="round"/>
+          <path d="M8 24q6-6 13 0t11-1M10 30q5-5 11-1t9-1" fill="none" stroke="#073a3e" stroke-width="2.6"/>
+        </svg>
+      </div>
+      <div><h1>Su Ayak İzi Hesaplayıcı</h1><p>Duş ve çamaşır alışkanlıklarınızın yıllık etkisini görün.</p></div>
     </div>
+    <nav class="row" aria-label="Hesaplama araçları">
+      <button class="btn quiet" id="how" aria-label="Nasıl hesaplanır?"><svg class="ico" aria-hidden="true"><use href="#icon-info"/></svg><span class="nav-label">Nasıl hesaplanır?</span></button>
+      <button class="btn outline" id="historyButton" aria-label="Hesaplama geçmişi"><svg class="ico" aria-hidden="true"><use href="#icon-history"/></svg><span class="nav-label">Geçmiş</span><span id="badge" class="count" hidden></span></button>
+    </nav>
+  </header>
+  <main class="dashboard">
+    <form id="calcForm" novalidate>
+      <div class="between heading">
+        <h2>Alışkanlıklarınız</h2>
+        <div class="switch" role="group" aria-label="Hesaplama türü">
+          <button type="button" id="single" class="btn" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#icon-user"/></svg> Bireysel</button>
+          <button type="button" id="familyMode" class="btn" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#icon-family"/></svg> Aile</button>
+        </div>
+      </div>
+      <div class="inputs">
+        <section class="block" aria-labelledby="showerTitle">
+          <div class="between">
+            <h3 class="field" id="showerTitle"><span class="sky row"><svg class="ico" aria-hidden="true"><use href="#icon-shower"/></svg></span>Duş alışkanlıkları</h3>
+            <span class="desc" id="peopleCount" hidden></span>
+          </div>
+          <div id="people"></div>
+          <button class="btn" id="addPerson" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#icon-plus"/></svg> Kişi ekle</button>
+          <p class="error" id="invalidMessage" role="alert" hidden></p>
+        </section>
+        <section class="block">
+          <div class="between">
+            <label class="field" for="washDays"><span class="mint row"><svg class="ico" aria-hidden="true"><use href="#icon-washer"/></svg></span><span id="laundryLabel">Çamaşır yıkama sıklığı</span></label>
+            <output id="washValue" for="washDays">3 günde bir</output>
+          </div>
+          <div class="range">
+            <input type="range" id="washDays" min="1" max="14" step="1" value="3">
+            <div class="ticks" aria-hidden="true"><span>Her gün</span><span>Haftada bir</span><span>2 haftada bir</span></div>
+          </div>
+          <p id="shared" class="helper" hidden>Evinizdeki toplam yıkama sıklığını girin. Çamaşır için harcanan su ve deterjan, kişi sayısıyla çarpılmaz.</p>
+        </section>
+        <fieldset class="block">
+          <legend class="sr">Yıkama başına deterjan miktarı</legend>
+          <h3 class="field" aria-hidden="true"><span class="gold row"><svg class="ico" aria-hidden="true"><use href="#icon-soap"/></svg></span>Yıkama başına deterjan</h3>
+          <div class="dose">
+            <label><input type="radio" name="detergent" value="0.5"><span>Yarım kapak<small>35 mL</small></span></label>
+            <label><input type="radio" name="detergent" value="1" checked><span>1 kapak<small>70 mL</small></span></label>
+            <label><input type="radio" name="detergent" value="2"><span>2 kapak<small>140 mL</small></span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="row actions">
+        <button type="button" class="btn quiet" id="reset" aria-label="Girdileri sıfırla"><svg class="ico" aria-hidden="true"><use href="#icon-reset"/></svg><span class="reset-label">Sıfırla</span></button>
+        <button class="btn primary" type="submit" id="save"><svg class="ico" aria-hidden="true"><use href="#icon-save"/></svg> Sonucu kaydet</button>
+        <button class="btn outline small-only jump" type="button" id="jump">Sonuçlar <svg class="ico arrow" aria-hidden="true"><use href="#icon-down"/></svg></button>
+      </div>
+    </form>
 
-    <script>
-        // Hesaplama Fonksiyonu
-        function calculate() {
-            // Girdileri Al
-            const washDays = parseFloat(document.getElementById('washDays').value) || 1;
-            const detergentCap = parseFloat(document.querySelector('input[name="detergent"]:checked').value);
-            const showerMinutes = parseFloat(document.getElementById('showerMinutes').value) || 0;
-            const showerCount = parseFloat(document.getElementById('showerCount').value) || 0;
+    <section id="results" class="results" aria-labelledby="reportTitle" tabindex="-1">
+      <div class="between">
+        <h2 id="reportTitle">Yıllık etki analizi</h2>
+        <span class="live" id="live">Canlı</span>
+      </div>
+      <div id="analysis">
+        <div class="water" id="waterCard">
+          <div class="water-top">
+            <!-- Yüzme havuzu, izometrik hacim benzetmesi -->
+            <svg class="pool" viewBox="0 0 230 143" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#59ece1"/><stop offset=".56" stop-color="#21b8ec"/><stop offset="1" stop-color="#337eda"/></linearGradient>
+                <linearGradient id="rim" x1="0" y1="0" x2=".76" y2="1"><stop stop-color="#cbfaff"/><stop offset="1" stop-color="#629dcc"/></linearGradient>
+                <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2584ae"/><stop offset="1" stop-color="#165189"/></linearGradient>
+                <clipPath id="basin"><path d="M22 79 140 26 212 58 94 111Z"/></clipPath>
+              </defs>
+              <path d="m7 91 91 42 128-59-89-40Z" fill="#09233f" opacity=".57"/>
+              <path d="M9 79 94 117v11L9 90Z" fill="#246994"/>
+              <path d="M94 117 224 58v11L94 128Z" fill="url(#side)"/>
+              <path d="M9 79 139 20 224 58 94 117Z" fill="url(#rim)"/>
+              <path d="M22 79 140 26 212 58 94 111Z" fill="url(#sea)"/>
+              <g clip-path="url(#basin)">
+                <path d="M20 82 140 28 214 61" stroke="#1465ac" stroke-width="5" opacity=".8"/>
+                <path d="m53 95 123-57M77 106l121-55M30 86l122-56" stroke="#1577c7" stroke-width="2.5" opacity=".5"/>
+                <g stroke="#e3ffff" stroke-width="1.6" stroke-linecap="round" opacity=".85">
+                  <path d="M59 76q4-4 9-3t9-3m17-11q5-4 11-3t9-3m-11 24q4-3 9-3t9-3m10-24q4-3 9-3t10-3M84 91l7-3m-14 5 2-1m74-25 9-4m5-3 6-3m-50 5 4-2m-17 34 7-3"/>
+                </g>
+              </g>
+              <path d="m9 79 85 38 130-59M94 117v11" stroke="#b8f8ff" stroke-width="1.2"/>
+              <path d="M120 49V28q0-9 6-9t6 8v10m-32 21V37q0-9 6-9t6 8v10m-12 4 20-9m-20 1 20-9" stroke="#125478" stroke-width="4" transform="translate(1 2)"/>
+              <path d="M120 49V28q0-9 6-9t6 8v10m-32 21V37q0-9 6-9t6 8v10m-12 4 20-9m-20 1 20-9" stroke="#deffff" stroke-width="2.7" stroke-linecap="round"/>
+            </svg>
+            <div class="kicker" id="waterLabel">Yıllık su tüketimi</div>
+            <div class="total"><span id="waterText"></span> <small>L</small></div>
+            <div class="equiv"><span><b id="poolCount"></b> havuz</span><i class="divider"></i><span><b id="carboyCount"></b> damacana</span></div>
+          </div>
+          <div class="distribution">
+            <div class="bar" aria-hidden="true"><i id="showerBar"></i></div>
+            <div class="breakdown">
+              <div><div class="dotlabel sky"><span id="showerPct"></span></div><b id="showerWater"></b></div>
+              <div><div class="dotlabel mint"><span id="washPct"></span></div><b id="laundryWater"></b></div>
+            </div>
+          </div>
+        </div>
+        <div class="detergent">
+          <div class="between"><h3 class="field"><svg class="ico" aria-hidden="true"><use href="#icon-soap"/></svg> Yıllık deterjan kullanımı</h3><span id="pollutionText"></span></div>
+          <div class="equiv"><span><b id="petCount"></b> PET şişe (500 mL)</span><i class="divider"></i><span><b id="teaCount"></b> çay bardağı (50 mL)</span></div>
+          <details id="chemistry"><summary>Su kirliliğiyle ilişkisi <svg class="ico arrow" aria-hidden="true"><use href="#icon-down"/></svg></summary>
+            <p>Yıkama sırasında deterjan atık suya karışır. Çevreye etkisi ürünün içeriğine ve atık suyun nasıl arıtıldığına bağlıdır. Buradaki değer, kullandığınız deterjanın tahmini hacmidir. Suyun kirlilik düzeyi bu verilerle ölçülemez.</p>
+            <p id="doseTip"></p>
+          </details>
+        </div>
+        <div class="advice">
+          <h3 class="field"><svg class="ico" aria-hidden="true"><use href="#icon-bulb"/></svg> <span id="tipTitle">Tasarruf önerisi</span></h3>
+          <p id="tip"></p>
+          <button type="button" class="mini" id="tryTip"><span id="tipAction">Değişikliği dene</span> <svg class="ico" aria-hidden="true"><use href="#icon-next"/></svg></button>
+        </div>
+      </div>
+      <p id="blocked" class="desc" hidden>Sonuçları görmek için işaretli duş bilgilerini kontrol edin.</p>
+      <span id="spoken" class="sr" aria-live="polite" aria-atomic="true"></span>
+    </section>
+  </main>
+  <footer>
+    <span class="fine"><svg class="ico" aria-hidden="true"><use href="#icon-info"/></svg> Yalnızca duş ve çamaşır için tahmini yıllık tüketim hesaplanır.</span>
+    <button class="row" id="copyLink" hidden><svg class="ico" aria-hidden="true"><use href="#icon-link"/></svg> Simülasyon bağlantısını kopyala</button>
+  </footer>
+</div>
+<dialog id="method" aria-labelledby="methodTitle">
+  <div class="between"><h2 id="methodTitle">Nasıl hesaplanır?</h2><button class="btn quiet close" aria-label="Kapat"><svg class="ico" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+  <p>Hesaplama 365 gün boyunca aynı alışkanlıkların sürdüğünü varsayar. Beslenme ve ürünlerin üretiminde kullanılan su gibi dolaylı tüketimler kapsam dışındadır.</p>
+  <h3>Duş ve çamaşır</h3>
+  <p>Duşta dakikada 10 L, makinede her yıkamada 50 L su kullanıldığı varsayılır. Yıllık duş sayısı, 365’in gün aralığına bölünüp o gün alınan duş sayısıyla çarpılmasıyla bulunur. Aile modunda herkesin duş tüketimi toplanır, ortak çamaşırlar bir kez sayılır.</p>
+  <p id="math"></p>
+  <h3>Deterjan ve karşılaştırmalar</h3>
+  <p>Bir kapak 70 mL kabul edilir. Deterjan hacmi, yıllık yıkama sayısı ile yıkama başına kullanılan miktarın çarpımıdır.</p>
+  <p>Bir havuz 25.000 L, bir damacana 19 L, bir PET şişe 500 mL, bir çay bardağı 50 mL kabul edilir. Eşdeğerler yaklaşık değerlerdir. Yuvarlama yalnızca sonuçlar gösterilirken yapılır.</p>
+</dialog>
+<dialog id="history" aria-labelledby="historyTitle">
+  <div class="between"><h2 id="historyTitle">Hesaplama geçmişi</h2><button class="btn quiet close" aria-label="Kapat"><svg class="ico" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+  <p id="storageNote"></p>
+  <div id="entries"></div>
+</dialog>
+<dialog id="share" aria-labelledby="shareTitle">
+  <div class="between"><h2 id="shareTitle">Simülasyon bağlantısı</h2><button class="btn quiet close" aria-label="Kapat"><svg class="ico" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+  <p>Bu bağlantıyı kopyalayıp anketinize ekleyebilirsiniz. Hesaplamalarınız ve geçmişiniz paylaşılmaz.</p>
+  <input id="shareUrl" aria-label="Bağlantı" readonly style="width:100%;padding:11px;margin-top:16px;font-size:16px">
+</dialog>
+<div id="toast" role="status"></div>
+<noscript>Sonuçları görmek için tarayıcınızda JavaScript’i etkinleştirin.</noscript>
 
-            // Slider Etiketini Güncelle
-            document.getElementById('washValue').innerText = washDays == 1 ? 'Her gün' : `${washDays} günde 1`;
+<script>
+'use strict';
 
-            // Yıllık Yıkama Sayısı ve Su Hesabı
-            const yearlyWashes = 365 / washDays;
-            const yearlyLaundryWater = yearlyWashes * 50; // Çamaşır makinesi ~50L
-            const yearlyShowerWater = showerCount * showerMinutes * 10 * 365; // Duş ~10L/dk
-            const totalWater = Math.round(yearlyLaundryWater + yearlyShowerWater);
+// Simülasyonun katsayıları. Su litre, deterjan mililitre cinsinden tutulur.
+const YEAR = 365, FLOW = 10, WASH = 50, CAP = 70;
+const $ = id => document.getElementById(id);
+const format = (value, digits = 0) => value.toLocaleString('tr-TR', { maximumFractionDigits: digits });
+const litres = value => format(value) + ' L';
+const detergent = ml => format(ml / 1000, 2) + ' L';
+const newPerson = () => ({ days: 1, count: 1, minutes: 10 });
+const fresh = () => ({ family: false, members: [newPerson()], washDays: 3, cap: 1 });
+const copy = data => JSON.parse(JSON.stringify(data));
+const active = data => data.family ? data.members : data.members.slice(0, 1);
+const fields = [
+  ['days', 'Kaç günde bir?', 'showerDays', 1, 365],
+  ['count', 'O gün kaç kez?', 'showerCount', 0, 5],
+  ['minutes', 'Süre (dk)', 'showerMinutes', 1, 60]
+];
+let state = fresh();
+let current = null, suggestion = null, undo = null;
+let toastTimer;
+const sane = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+const validPerson = person => person && fields.every(([key,,,min,max]) => sane(person[key],min,max));
+const valid = data => data && typeof data.family === 'boolean' && Array.isArray(data.members)
+  && data.members.length >= (data.family ? 2 : 1) && active(data).every(validPerson)
+  && sane(data.washDays,1,14) && [0.5,1,2].includes(data.cap);
 
-            // Deterjan Hesabı (1 Kapak = 70ml = 0.07L)
-            const totalDetergentLitres = parseFloat((yearlyWashes * detergentCap * 0.07).toFixed(1));
+// İlk sürümdeki su katsayıları korunur. Her kişinin duş sıklığı ayrı ele alınır.
+function estimate(data) {
+  const showers = active(data).map(p => YEAR * p.count * p.minutes * FLOW / p.days);
+  const shower = showers.reduce((sum,value) => sum + value,0);
+  const washes = YEAR / data.washDays;
+  const laundry = washes * WASH;
+  const water = shower + laundry;
+  const soap = washes * data.cap * CAP;
+  return { showers, shower, laundry, washes, water, soap };
+}
+function notify(text) {
+  clearTimeout(toastTimer);
+  $('toast').textContent = text;
+  toastTimer = setTimeout(() => $('toast').textContent = '', 3200);
+}
+function personText(p) {
+  if (!p.count) return 'Bu hesaplamaya duş tüketimi dahil edilmiyor.';
+  const interval = p.days === 1 ? 'Her gün' : p.days + ' günde bir';
+  return interval + ' ' + p.count + ' kez duş, her biri ' + p.minutes + ' dakika.';
+}
+function drawFields() {
+  $('single').setAttribute('aria-pressed',!state.family);
+  $('familyMode').setAttribute('aria-pressed',state.family);
+  $('shared').hidden = $('peopleCount').hidden = $('addPerson').hidden = !state.family;
+  $('peopleCount').textContent = state.members.length + ' kişi';
+  $('laundryLabel').textContent = state.family ? 'Ortak çamaşır sıklığı' : 'Çamaşır yıkama sıklığı';
+  $('people').replaceChildren();
+  active(state).forEach((p,i) => {
+    const person = document.createElement('div');
+    person.className = 'person';
+    const name = state.family ? (i+1) + '. kişi' : 'Bireysel';
+    if (state.family) {
+      person.innerHTML = '<div class="between person-name"><div><b>' + name +
+        '</b> &nbsp; <span id="share' + i + '"></span></div>' +
+        (state.members.length > 2 ? '<button type="button" class="btn quiet" aria-label="' + name +
+         ' için girdileri kaldır" data-remove="' + i + '"><svg class="ico" aria-hidden="true"><use href="#icon-close"/></svg> Kaldır</button>' : '') + '</div>';
+    }
+    const grid = document.createElement('div');
+    grid.className = 'fields';
+    for (const [key,title,base,min,max] of fields) {
+      const id = i === 0 ? base : base + '-' + i;
+      const col = document.createElement('div');
+      const desc = name + ', ' + title;
+      col.innerHTML = '<label for="' + id + '"><span>' + title + '</span></label>' +
+        '<div class="step"><button type="button" aria-label="' + desc + ' azalt" data-step="-1"><svg class="ico" aria-hidden="true"><use href="#icon-minus"/></svg></button>' +
+        '<input id="' + id + '" type="number" inputmode="numeric" required step="1" min="' + min +
+        '" max="' + max + '" data-person="' + i + '" data-key="' + key + '" aria-label="' + desc + '">' +
+        '<button type="button" aria-label="' + desc + ' artır" data-step="1"><svg class="ico" aria-hidden="true"><use href="#icon-plus"/></svg></button></div>';
+      col.querySelector('input').value = p[key];
+      grid.append(col);
+    }
+    person.append(grid);
+    if (!state.family) person.insertAdjacentHTML('beforeend','<p id="rhythm" class="helper"></p>');
+    $('people').append(person);
+  });
+  $('washDays').value = state.washDays;
+  document.querySelectorAll('input[name="detergent"]').forEach(r => r.checked = +r.value === state.cap);
+  calculate();
+}
 
-            // Metrik Benzetmeler (Somut Örneklemeler)
-            const pools = (totalWater / 25000).toFixed(1);          // 1 Havuz = 25.000 Litre
-            const carboys = Math.round(totalWater / 19);            // 1 Damacana = 19 Litre
-            const petBottles = Math.round(totalDetergentLitres / 0.5); // 1 Pet Şişe = 0.5 Litre (500ml)
-            const teaCups = Math.round(totalDetergentLitres / 0.05);   // 1 Çay Bardağı = 0.05 Litre (50ml)
+// En yüksek tüketim kalemini seç ve öneriyi aynı formülle yeniden hesapla.
+function getSuggestion(data,r) {
+  const next = copy(data);
+  const canShorten = active(data).filter(p => p.minutes > 1 && p.count > 0);
+  const showerFirst = r.shower >= r.laundry && canShorten.length;
+  let title, action;
+  if (showerFirst || (data.washDays === 14 && canShorten.length)) {
+    title = 'Duşu 1 dakika kısaltırsanız';
+    const people = active(next).filter(p => p.minutes > 1 && p.count > 0);
+    people.forEach(p => p.minutes--);
+    action = data.family ? people.length + ' kişinin duş süresini birer dakika kısaltmasıyla'
+      : 'Duş sürenizi ' + data.members[0].minutes + ' dakikadan ' + next.members[0].minutes + ' dakikaya indirerek';
+  } else if (data.washDays < 14) {
+    next.washDays++;
+    title = 'Yıkama aralığını 1 gün uzatırsanız';
+    action = 'Makineyi dolduğunda, ' + next.washDays + ' günde bir çalıştırabilirseniz';
+  } else {
+    return { title:'Çamaşır yıkarken', text:'Makinenin kapasitesine uygun tam yükle yıkamayı ve deterjanı ürün etiketindeki ölçüye göre kullanmayı deneyin.' };
+  }
+  const saved = r.water - estimate(next).water;
+  const equivalents = saved < 19 ? '' : ' (yaklaşık ' + format(saved / 19) + ' damacana)';
+  const text = action + ' yılda <strong>' + litres(saved) + '</strong>' + equivalents + ' su tasarrufu ' +
+    (next.washDays === data.washDays && data.family ? 'sağlanabilir.' : 'yapabilirsiniz.');
+  return { next, title, text };
+}
 
-            // Sonuçları Ekrana Yazdır
-            document.getElementById('waterText').innerText = `${totalWater.toLocaleString('tr-TR')} Litre`;
-            document.getElementById('poolCount').innerText = pools;
-            document.getElementById('carboyCount').innerText = carboys.toLocaleString('tr-TR');
+function calculate() {
+  const washDays = state.washDays;
+  $('washValue').textContent = washDays === 1 ? 'Her gün' : washDays + ' günde bir';
+  $('washDays').style.setProperty('--pos', (washDays-1)/13*100 + '%');
+  $('washDays').setAttribute('aria-valuetext',$('washValue').textContent);
+  let error = '';
+  $('people').querySelectorAll('input').forEach(input => {
+    const num = input.valueAsNumber;
+    const ok = sane(num,+input.min,+input.max);
+    input.setAttribute('aria-invalid',!ok);
+    input.previousElementSibling.disabled = ok && num <= +input.min;
+    input.nextElementSibling.disabled = ok && num >= +input.max;
+    if (!ok && !error) error = 'İşaretli alana ' + input.min + ' ile ' + input.max + ' arasında bir tam sayı girin.';
+  });
+  const ok = !error && valid(state);
+  $('invalidMessage').textContent = error;
+  $('invalidMessage').hidden = $('blocked').hidden = ok;
+  $('save').disabled = !ok;
+  $('results').classList.toggle('invalid',!ok);
+  $('live').textContent = ok ? (state.family ? 'Aile toplamı' : 'Canlı') : 'Eksik bilgi';
+  if (!ok) {
+    current = null;
+    if ($('rhythm')) $('rhythm').textContent = '';
+    document.querySelectorAll('.person-name span').forEach(s => s.textContent = '');
+    $('math').textContent = $('spoken').textContent = '';
+    return;
+  }
+  const r = current = estimate(state);
+  if (state.family) {
+    r.showers.forEach((v,i) => $('share'+i).textContent = litres(v) + ' / yıl');
+  } else $('rhythm').textContent = personText(state.members[0]);
+  $('waterLabel').textContent = state.family ? 'Ailenin yıllık su tüketimi' : 'Yıllık su tüketimi';
+  $('waterText').textContent = format(r.water);
+  $('waterCard').classList.toggle('long',r.water>=999999.5);
+  $('poolCount').textContent = format(r.water / 25000, r.water < 2500 ? 2 : 1);
+  $('carboyCount').textContent = format(r.water / 19);
+  $('pollutionText').textContent = detergent(r.soap);
+  $('petCount').textContent = format(r.soap/500);
+  $('teaCount').textContent = format(r.soap/50);
+  const pct = r.shower / r.water * 100;
+  const pct10 = Math.round(pct*10);
+  $('showerBar').style.setProperty('--share',pct+'%');
+  $('showerPct').textContent = 'Duş %' + format(pct10/10,1);
+  $('washPct').textContent = 'Çamaşır %' + format((1000-pct10)/10,1);
+  $('showerPct').parentElement.style.fontWeight = r.shower > r.laundry ? '750' : '550';
+  $('washPct').parentElement.style.fontWeight = r.laundry > r.shower ? '750' : '550';
+  $('showerWater').textContent = litres(r.shower);
+  $('laundryWater').textContent = litres(r.laundry);
+  $('doseTip').textContent = 'Yıkama başına ' + state.cap*CAP + ' mL seçtiniz. Çamaşır miktarı, su sertliği ve ürün etiketindeki doz önerisini birlikte değerlendirin.';
+  $('math').textContent = 'Bu hesapta yıllık tahmininiz ' + litres(r.shower) + ' duş suyu ve ' + format(r.washes,1) +
+    ' yıkamada ' + litres(r.laundry) + ' çamaşır yıkama suyu. Yıkama başına ' + state.cap*CAP + ' mL deterjan kullandığınızda yıllık toplam ' + detergent(r.soap) + ' olur.';
+  $('spoken').textContent = 'Yıllık su ' + litres(r.water) + ', deterjan ' + detergent(r.soap);
+  suggestion = getSuggestion(state,r);
+  $('tryTip').hidden = !undo && !suggestion.next;
+  $('tipTitle').textContent = undo ? 'Öneriyi deniyorsunuz' : suggestion.title;
+  $('tipAction').textContent = undo ? 'Önceki değerlere dön' : 'Değişikliği dene';
+  if (undo) {
+    const delta = estimate(undo).water - r.water;
+    $('tip').innerHTML = 'Bu değişiklikle yıllık su tüketiminiz <strong>' + litres(delta) +
+      '</strong> azalabilir. Bu miktar yaklaşık ' + format(delta/19,1) + ' damacanaya denk gelir.';
+  } else $('tip').innerHTML = suggestion.text;
+}
+$('calcForm').addEventListener('input',event => {
+  const el = event.target;
+  undo = null;
+  if (el.id === 'washDays') state.washDays = +el.value;
+  else if (el.name === 'detergent') state.cap = +el.value;
+  else if (el.dataset.key) state.members[+el.dataset.person][el.dataset.key] = el.value === '' ? '' : el.valueAsNumber;
+  calculate();
+});
+$('people').addEventListener('click',event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  undo = null;
+  if (button.hasAttribute('data-remove')) {
+    state.members.splice(+button.dataset.remove,1);
+    drawFields();
+  } else {
+    const input = button.parentElement.querySelector('input');
+    const v = Number.isFinite(input.valueAsNumber) ? Math.round(input.valueAsNumber) : +input.min;
+    input.value = Math.min(+input.max, Math.max(+input.min, v + Number(button.dataset.step)));
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+});
+function changeMode(family) {
+  if (state.family === family) return;
+  state.family = family;
+  if (family && state.members.length === 1) state.members.push(newPerson());
+  undo = null;
+  drawFields();
+}
+$('single').onclick = () => changeMode(false);
+$('familyMode').onclick = () => changeMode(true);
+$('addPerson').onclick = () => {
+  state.members.push(newPerson());
+  undo = null;
+  drawFields();
+  $('showerDays-'+(state.members.length-1)).focus();
+};
+$('reset').onclick = () => { state = fresh(); undo = null; drawFields(); notify('Girdiler başlangıç değerlerine döndü.'); };
+$('tryTip').onclick = () => {
+  if (undo) { state = undo; undo = null; }
+  else if (suggestion.next) { undo = copy(state); state = suggestion.next; }
+  drawFields();
+};
+$('jump').onclick = () => {
+  if (!current) return document.querySelector('[aria-invalid="true"]')?.focus();
+  $('results').focus({preventScroll:true});
+  $('results').scrollIntoView({block:'start'});
+};
 
-            document.getElementById('pollutionText').innerText = `${totalDetergentLitres} Litre`;
-            document.getElementById('petCount').innerText = petBottles;
-            document.getElementById('teaCount').innerText = teaCups;
-        }
-
-        // Event Listener'lar (Değişiklik Anında Hesaplama)
-        document.querySelectorAll('input').forEach(element => {
-            element.addEventListener('input', calculate);
-            element.addEventListener('change', calculate);
-        });
-
-        // Sayfa Açılışında İlk Hesaplama
-        calculate();
-    </script>
+// Kullanıcı açıkça kaydettiğinde yalnızca bu tarayıcıya yazılır.
+const KEY = 'su-ayak-izi.sonuclar.v1';
+let saved = [], persistent = true;
+function readHistory() {
+  try {
+    const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(list)) throw Error();
+    saved = list.filter(item => item && Number.isFinite(item.time) && Number.isFinite(new Date(item.time).valueOf())
+      && valid(item.data) && item.data.members.every(validPerson));
+  } catch { persistent = false; }
+}
+function writeHistory() {
+  if (persistent) {
+    try { localStorage.setItem(KEY,JSON.stringify(saved)); }
+    catch { persistent = false; }
+  }
+  badge();
+}
+function badge() {
+  $('badge').hidden = !saved.length;
+  $('badge').textContent = saved.length;
+}
+function snapshot() {
+  const simple = copy(state);
+  simple.members = active(simple);
+  return simple;
+}
+$('calcForm').addEventListener('submit',event => {
+  event.preventDefault();
+  if (!current) return;
+  const data = snapshot();
+  if (saved.length && JSON.stringify(saved[0].data) === JSON.stringify(data)) {
+    showHistory();
+    return;
+  }
+  saved.unshift({time:Date.now(),data});
+  writeHistory();
+  notify(persistent ? 'Sonuç kaydedildi. Geçmiş bölümünden karşılaştırabilirsiniz.' :
+    'Tarayıcı depolamaya izin vermedi. Kayıt bu sayfa kapanana kadar saklanır.');
+});
+function showHistory() {
+  $('storageNote').textContent = persistent ? 'Kayıtlar yalnızca bu tarayıcıda saklanır. Farklar, şu an ekranda gördüğünüz hesaplamaya göre gösterilir.' :
+    'Tarayıcı kalıcı depolamaya izin vermedi. Kayıtlar yalnızca bu oturumda kullanılabilir.';
+  const box = $('entries');
+  box.replaceChildren();
+  if (!saved.length) {
+    box.innerHTML = '<div class="empty"><svg class="ico" aria-hidden="true"><use href="#icon-history"/></svg><h3>Henüz kayıt yok</h3><p>“Sonucu kaydet” ile ilk hesabınızı saklayın. Ardından alışkanlıklarınızı değiştirip yıllık farkı burada görebilirsiniz.</p></div>';
+  }
+  saved.forEach((item,i) => {
+    const v = estimate(item.data);
+    const entry = document.createElement('article');
+    entry.className = 'entry';
+    entry.innerHTML = '<div class="between"><strong></strong><time></time></div><p class="values"></p>' +
+      '<p class="delta"></p><div class="between"><button class="btn outline" type="button">Girdileri yükle</button>' +
+      '<button class="btn quiet" type="button">Sil</button></div>';
+    entry.querySelector('strong').textContent = item.data.family ? 'Aile · ' + item.data.members.length + ' kişi' : 'Bireysel';
+    entry.querySelector('time').textContent = new Date(item.time).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'});
+    entry.querySelector('.values').textContent = litres(v.water) + ' su ve ' + detergent(v.soap) + ' deterjan / yıl';
+    const delta = entry.querySelector('.delta');
+    if (!current) delta.textContent = 'Karşılaştırmak için girdilerinizi tamamlayın.';
+    else if (active(state).length !== active(item.data).length) delta.textContent = 'Kişi sayısı farklı olduğu için toplamlar karşılaştırılmadı.';
+    else {
+      const gap = Math.round(current.water - v.water);
+      const ml = Math.round(current.soap - v.soap);
+      delta.textContent = (gap ? 'Şimdiki hesapta ' + litres(Math.abs(gap)) + (gap < 0 ? ' daha az' : ' daha fazla') + ' su.' : 'Yıllık su tüketimi aynı.') +
+        (ml ? ' Deterjan ' + format(Math.abs(ml)) + ' mL ' + (ml < 0 ? 'azaldı.' : 'arttı.') : ' Deterjan miktarı aynı.');
+    }
+    const [load,remove] = entry.querySelectorAll('button');
+    load.onclick = () => {
+      state = copy(item.data); undo = null; drawFields(); $('history').close(); notify('Kayıtlı girdiler yüklendi.');
+    };
+    remove.onclick = () => {
+      if (remove.textContent === 'Sil') { remove.textContent = 'Silmeyi onayla'; return; }
+      saved.splice(i,1); writeHistory(); showHistory();
+    };
+    box.append(entry);
+  });
+  if (!$('history').open) $('history').showModal();
+}
+$('historyButton').onclick = showHistory;
+$('how').onclick = () => $('method').showModal();
+document.querySelectorAll('dialog').forEach(dialog => {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+  dialog.addEventListener('click',e => {
+    if (e.target !== dialog) return;
+    const b = dialog.getBoundingClientRect();
+    if (e.clientX<b.left || e.clientX>b.right || e.clientY<b.top || e.clientY>b.bottom) dialog.close();
+  });
+});
+// Anketle paylaşım için yalnızca yayımlanmış sayfanın yalın adresi kopyalanır.
+if (['http:','https:'].includes(location.protocol) && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+  $('copyLink').hidden = false;
+  $('copyLink').onclick = async () => {
+    const url = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(url); notify('Bağlantı kopyalandı. Anketinize ekleyebilirsiniz.'); }
+    catch { $('shareUrl').value = url; $('share').showModal(); $('shareUrl').select(); }
+  };
+}
+readHistory();
+badge();
+drawFields();
+</script>
 </body>
 </html>
